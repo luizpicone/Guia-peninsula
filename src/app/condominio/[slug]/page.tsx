@@ -26,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     for (const d of cols) if (d) contagem.set(tipoDeSol(d), (contagem.get(tipoDeSol(d)) ?? 0) + 1);
   }
   const resumoSol = contagem.size
-    ? [...contagem].map(([t, n]) => `${TIPO_SOL_LABEL[t]}: ${n} coluna${n > 1 ? "s" : ""}`).join(" · ")
+    ? [...contagem].map(([t, n]) => `${TIPO_SOL_LABEL[t]}: ${n} coluna${n > 1 ? "s" : ""}`).join(" · ") + " (leitura do masterplan, a conferir)"
     : "a confirmar";
 
   const linhas: [string, string][] = [
