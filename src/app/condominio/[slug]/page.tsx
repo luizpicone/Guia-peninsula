@@ -4,6 +4,9 @@ import { condominios, formatFaixa, LAZER_LABEL } from "@/data/condominios";
 import { localizacoes, enderecoCompleto, CEP_FONTE } from "@/data/localizacao";
 import Mapa from "../../Mapa";
 import { FONTE_MASTERPLAN, masterplan } from "@/data/masterplan";
+import SolNoMapa from "../../SolNoMapa";
+import { FONTE_ORIENTACAO, NOME_DIRECAO, orientacoes } from "@/data/orientacoes";
+import { TIPO_SOL_LABEL, tipoDeSol, type TipoSol } from "@/lib/sol";
 
 export function generateStaticParams() {
   return condominios.map((c) => ({ slug: c.slug }));
@@ -15,6 +18,16 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   if (!c) notFound();
   const loc = localizacoes[c.slug];
   const mp = masterplan[c.slug];
+  const ori = orientacoes[c.slug];
+
+  // Resumo do sol: quantas colunas de cada tipo, entre as que já têm direção conhecida.
+  const contagem = new Map<TipoSol, number>();
+  for (const cols of Object.values(ori ?? {})) {
+    for (const d of cols) if (d) contagem.set(tipoDeSol(d), (contagem.get(tipoDeSol(d)) ?? 0) + 1);
+  }
+  const resumoSol = contagem.size
+    ? [...contagem].map(([t, n]) => `${TIPO_SOL_LABEL[t]}: ${n} coluna${n > 1 ? "s" : ""}`).join(" · ")
+    : "a confirmar";
 
   const linhas: [string, string][] = [
     ["Endereço", loc ? enderecoCompleto(loc) + (loc.confianca === "confirmado" ? "" : " (a confirmar)") : c.endereco ?? (c.rua ? `${c.rua} da Península` : "a confirmar")],
@@ -25,7 +38,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     ["Situação", c.status === "em_obras" ? "Em obras / lançamento" : "Pronto"],
     ["Lazer citado", c.lazer.length ? c.lazer.map((l) => LAZER_LABEL[l]).join(", ") : "a confirmar"],
     ["Vista", c.vistaLagoa ? "Lagoa (citada na fonte)" : "a confirmar"],
-    ["Sol", "a confirmar"],
+    ["Sol", resumoSol],
     ["Ano de entrega", "a confirmar"],
     ["Valor do condomínio", "a confirmar"],
   ];
@@ -60,6 +73,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
               <tr className="border-b text-left text-zinc-600">
                 <th className="py-1">Bloco</th>
                 <th className="py-1">Colunas por andar</th>
+                {ori && <th className="py-1">Sol por coluna</th>}
               </tr>
             </thead>
             <tbody>
@@ -67,12 +81,40 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                 <tr key={b.nome} className="border-b">
                   <td className="py-1">{b.nome}</td>
                   <td className="py-1">{b.colunas ?? "a confirmar"}</td>
+                  {ori && (
+                    <td className="py-1">
+                      {(ori[b.nome] ?? []).map((d, i) =>
+                        d ? (
+                          <div key={i}>
+                            {String(i + 1).padStart(2, "0")}: {NOME_DIRECAO[d]}, {TIPO_SOL_LABEL[tipoDeSol(d)].toLowerCase()}
+                          </div>
+                        ) : null,
+                      )}
+                      {!ori[b.nome]?.some(Boolean) && <span className="text-zinc-400">a confirmar</span>}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="mt-1 text-xs text-zinc-500">Fonte: {FONTE_MASTERPLAN}. Documento de planejamento; o construído pode diferir.</p>
+          <p className="mt-1 text-xs text-zinc-500">
+            Fonte: {FONTE_MASTERPLAN}. Documento de planejamento; o construído pode diferir.
+            {ori && ` Direções: ${FONTE_ORIENTACAO}.`}
+          </p>
           {mp.nota && <p className="mt-2 rounded bg-amber-50 p-3 text-sm text-amber-900">{mp.nota}</p>}
+        </>
+      )}
+
+      {loc?.lat != null && (
+        <>
+          <h2 className="mt-8 font-semibold">Simular o sol</h2>
+          <p className="mt-1 text-sm text-zinc-600">
+            Mexa no mês e na hora para ver de que lado do prédio o sol bate.{" "}
+            <Link href="/sol" className="text-teal-700 hover:underline">Ver tabela de sol por direção</Link>
+          </p>
+          <div className="mt-2">
+            <SolNoMapa destaque={c.slug} altura={360} zoom={17} />
+          </div>
         </>
       )}
 
