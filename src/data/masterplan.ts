@@ -34,6 +34,8 @@ export const masterplan: Record<string, DadosMasterplan> = {
   paradiso: { socio: "Saí Azul", numero: "1.020", blocos: [{ nome: "Bloco único", colunas: 6 }] },
   "green-i": { socio: "Gafisa", numero: "280", blocos: [{ nome: "Green Bay", colunas: 4 }, { nome: "Green Star", colunas: 4 }] },
   "royal-green": { socio: "Multiplan", numero: "410", blocos: [{ nome: "Golden Royal", colunas: 2 }, { nome: "Grand Royal", colunas: 4 }], nota: "Fica na Av. das Acácias, de frente para a lagoa (confirmado pelo Luiz)." },
+  inside: { socio: "RJZ Cyrela", blocos: [{ nome: "Bloco único", colunas: 8 }], nota: "No masterplan o lote aparece como \"Way 7\" (LT.7 / QD.9). Segundo o Luiz, é o Inside." },
+  "gran-thai": { socio: "Tegra (lotes originalmente da RJZ Cyrela)", blocos: [], nota: "Ocupa os lotes que o masterplan chama de \"Way 3\" e \"Way 6\", ao lado do parque, com 2 blocos desenhados. O projeto atual terá 3 torres (informado pelo Luiz)." },
   "via-privilege": { socio: "Via", numero: "1.000", blocos: [{ nome: "Prestige", colunas: 4 }, { nome: "Classique", colunas: 2 }, { nome: "Maxime", colunas: 2 }] },
   "saint-barth": { socio: "RJZ Cyrela", numero: "155", blocos: [{ nome: "Flamands", colunas: 4 }, { nome: "Saint Jean", colunas: 4 }, { nome: "Lorient", colunas: 4 }, { nome: "Le Petit Anse", colunas: 6 }, { nome: "Gouverneur", colunas: 4 }] },
   mondrian: { socio: "Comasa / Calçada", numero: "1.100", blocos: [{ nome: "Amsterdan", colunas: 2 }, { nome: "Rotterdan", colunas: 2 }] },
@@ -47,6 +49,5 @@ export const masterplan: Record<string, DadosMasterplan> = {
 // Empreendimentos que estão no masterplan e ainda não estão na lista do guia.
 export const foraDaLista = [
   { nome: "Sixty", socio: "RJZ Cyrela", numero: "555", blocos: "1 bloco, 4 colunas" },
-  { nome: "Way 3, Way 6 e Way 7", socio: "RJZ Cyrela", numero: null, blocos: "3 blocos: 12, 12 e 8 colunas" },
   { nome: "Opportunity (LT.1 / QD.2)", socio: "Opportunity", numero: null, blocos: "1 bloco, 4 colunas" },
 ];
