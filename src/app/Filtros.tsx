@@ -9,6 +9,8 @@ import {
   type Lazer,
   type Rua,
 } from "@/data/condominios";
+import { localizacoes } from "@/data/localizacao";
+import Mapa, { LegendaMapa } from "./Mapa";
 
 const RUAS: Rua[] = ["Acácias", "Flamboyants", "Jacarandás", "Bromélias"];
 const LAZERES = Object.keys(LAZER_LABEL) as Lazer[];
@@ -102,6 +104,10 @@ export default function Filtros() {
         <p className="mb-3 text-sm text-zinc-600">
           {resultado.length} de {condominios.length} condomínios
         </p>
+        <div className="mb-6">
+          <Mapa condominios={resultado} />
+          <LegendaMapa condominios={resultado} />
+        </div>
         <ul className="divide-y rounded border">
           {resultado.map((c) => (
             <li key={c.slug}>
@@ -113,7 +119,9 @@ export default function Filtros() {
                   )}
                 </div>
                 <div className="mt-1 text-sm text-zinc-600">
-                  {c.rua ?? "Rua a confirmar"} · {formatFaixa(c.areaMin, c.areaMax, " m²")} ·{" "}
+                  {localizacoes[c.slug]
+                    ? `${localizacoes[c.slug].logradouro.replace(" da Península", "")}, ${localizacoes[c.slug].numero ?? "s/nº"}`
+                    : c.rua ?? "Rua a confirmar"} · {formatFaixa(c.areaMin, c.areaMax, " m²")} ·{" "}
                   {formatFaixa(c.quartosMin, c.quartosMax)} quartos
                   {c.porte ? ` · ${c.porte}` : ""}
                 </div>

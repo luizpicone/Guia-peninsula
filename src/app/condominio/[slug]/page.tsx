@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { condominios, formatFaixa, LAZER_LABEL } from "@/data/condominios";
+import { localizacoes, enderecoCompleto, CEP_FONTE } from "@/data/localizacao";
+import Mapa from "../../Mapa";
 
 export function generateStaticParams() {
   return condominios.map((c) => ({ slug: c.slug }));
@@ -10,9 +12,10 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { slug } = await params;
   const c = condominios.find((x) => x.slug === slug);
   if (!c) notFound();
+  const loc = localizacoes[c.slug];
 
   const linhas: [string, string][] = [
-    ["Endereço", c.endereco ?? (c.rua ? `${c.rua} da Península` : "a confirmar")],
+    ["Endereço", loc ? enderecoCompleto(loc) + (loc.confianca === "confirmado" ? "" : " (a confirmar)") : c.endereco ?? (c.rua ? `${c.rua} da Península` : "a confirmar")],
     ["Área privativa", formatFaixa(c.areaMin, c.areaMax, " m²")],
     ["Quartos", formatFaixa(c.quartosMin, c.quartosMax)],
     ["Porte", c.porte ?? "a confirmar"],
@@ -39,11 +42,19 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         ))}
       </dl>
 
+      {loc?.lat != null && (
+        <div className="mt-6">
+          <Mapa condominios={condominios} destaque={c.slug} altura={320} zoom={17} />
+          <p className="mt-1 text-xs text-zinc-500">O ponto maior é este condomínio. Clique nos outros para ver quem são.</p>
+        </div>
+      )}
+      {loc?.nota && <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-900">Endereço: {loc.nota}</p>}
+
       {c.observacao && <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-900">{c.observacao}</p>}
 
       <h2 className="mt-8 font-semibold">Fontes</h2>
       <ul className="mt-2 list-disc pl-5 text-sm">
-        {c.fontes.map((f) => (
+        {[...c.fontes, ...(loc ? [...loc.fontes, CEP_FONTE] : [])].filter((f, i, a) => a.findIndex((x) => x.url === f.url) === i).map((f) => (
           <li key={f.url}>
             <a href={f.url} target="_blank" rel="noreferrer" className="text-teal-700 hover:underline">{f.nome}</a>
           </li>
