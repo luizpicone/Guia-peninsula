@@ -64,6 +64,12 @@ export default function Mapa({ condominios, altura = 420, zoom = 16, destaque }:
         const end = document.createElement("div");
         end.textContent = enderecoCompleto(loc);
         div.append(titulo, end);
+        if (loc.pontoConferido) {
+          const ok = document.createElement("div");
+          ok.textContent = "Posição conferida por morador";
+          ok.style.color = "#0f766e";
+          div.append(ok);
+        }
         if (loc.confianca !== "confirmado") {
           const aviso = document.createElement("div");
           aviso.textContent = "Endereço ainda a confirmar";
