@@ -87,8 +87,8 @@ export const localizacoes: Record<string, Localizacao> = {
     fontes: [qa("peninsula-life-barra-da-tijuca-rio-de-janeiro-wdw2s1y13d"), lopes("REC227829/condominio-peninsula-life-rua-bauhineas-da-peninsula-150")],
   },
   "peninsula-excellence": {
-    logradouro: FLAMB, numero: "1259", cep: CEP.flamboyants, lat: null, lng: null, confianca: "a_confirmar",
-    nota: "Só uma fonte (Podium). Ainda sem ponto no mapa.",
+    logradouro: FLAMB, numero: "1259", cep: CEP.flamboyants, lat: -22.9932, lng: -43.3506, confianca: "a_confirmar",
+    nota: "Só uma fonte (Podium). Ponto colocado à mão (aproximado) a partir da indicação de um morador: fica na esquina da Rua dos Jacarandás com a Av. Flamboyants.",
     fontes: [podium("excellence")],
   },
   "green-ii": {
@@ -123,8 +123,8 @@ export const localizacoes: Record<string, Localizacao> = {
     fontes: [qa("soul-peninsula-barra-da-tijuca-rio-de-janeiro-9dzqszo9wd"), lopes("REC240480/condominio-soul-peninsula-rua-das-bromelias-da-peninsula-400")],
   },
   "gran-thai": {
-    logradouro: FLAMB, numero: null, cep: CEP.flamboyants, lat: null, lng: null, confianca: "a_confirmar",
-    nota: "Lançamento: as fontes só dizem Av. Flamboyants da Península, sem número. Ainda sem ponto no mapa.",
+    logradouro: FLAMB, numero: null, cep: CEP.flamboyants, lat: -22.9886, lng: -43.3531, confianca: "a_confirmar",
+    nota: "Lançamento: as fontes só dizem Av. Flamboyants da Península, sem número. Ponto colocado à mão (aproximado) a partir da indicação de um morador: está sendo construído entre o Fontvieille e o Inside.",
     fontes: [{ nome: "A+ Boutique Imobiliária", url: "https://amaisboutiqueimobiliaria.com.br/empreendimento/peninsula-collection-gran-thai/" }],
   },
   evidence: {
@@ -156,7 +156,8 @@ export const localizacoes: Record<string, Localizacao> = {
     fontes: [qa("royal-green-barra-da-tijuca-rio-de-janeiro-8kojs408ld"), podium("royal-green")],
   },
   "via-privilege": {
-    logradouro: JACAR, numero: "1000", cep: CEP.jacarandas, lat: -22.98999, lng: -43.34827, confianca: "confirmado",
+    logradouro: JACAR, numero: "1000", cep: CEP.jacarandas, lat: -22.9923, lng: -43.3482, confianca: "confirmado",
+    nota: "Ponto colocado à mão (aproximado) a partir da indicação de um morador: fica entre o Aquarela e o Mondrian.",
     fontes: [qa("residencial-via-privilege-barra-da-tijuca-rio-de-janeiro-9p6jsxz04k"), lopes("REC230834/condominio-grupamento-residencial-via-privilege-rua-jacarandas-da-peninsula-1000")],
   },
   "saint-barth": {
@@ -191,12 +192,13 @@ export const localizacoes: Record<string, Localizacao> = {
     fontes: [qa("bernini-barra-da-tijuca-rio-de-janeiro-xplgs26vyk"), lopes("REC240897/condominio-bernini-peninsula-avenida-flamboyants-da-peninsula-2412"), lopes("REC215017/condominio-bernini-avenida-flamboyants-da-peninsula-1250")],
   },
   fontvieille: {
-    logradouro: ACACIAS, numero: "607", cep: CEP.acacias, lat: -22.98988, lng: -43.35278, confianca: "confirmado",
+    logradouro: ACACIAS, numero: "607", cep: CEP.acacias, lat: -22.9898, lng: -43.3521, confianca: "confirmado",
+    nota: "Ponto colocado à mão (aproximado) a partir da indicação de um morador: fica na esquina da Av. das Acácias com a Av. Flamboyants, do outro lado da rua do Atmosfera.",
     fontes: [qa("fontvieille-peninsula-barra-da-tijuca-rio-de-janeiro-1d47sjo17d"), lopes("REC209019/condominio-edificio-font-vieille-avenida-das-acacias-da-peninsula-607")],
   },
   "residencial-monet": {
-    logradouro: FLAMB, numero: "1180", cep: CEP.flamboyants, lat: null, lng: null, confianca: "a_confirmar",
-    nota: "Lopes dá 1180; Podium dá 1020 (mesmo número do Paradiso). Ainda sem ponto no mapa.",
+    logradouro: FLAMB, numero: "1180", cep: CEP.flamboyants, lat: -22.9923, lng: -43.3512, confianca: "a_confirmar",
+    nota: "Lopes dá 1180; Podium dá 1020 (mesmo número do Paradiso). Ponto colocado à mão (aproximado) a partir da indicação de um morador: fica entre o Bernini e o Smart.",
     fontes: [lopes("REC250287/condominio-peninsula-monet-avenida-flamboyants-da-peninsula-1180"), podium("monet")],
   },
 };
