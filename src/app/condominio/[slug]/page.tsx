@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DESTINOS, distancias, FONTE_DISTANCIAS, minutosAPe, type Destino } from "@/data/distancias";
 import { condominios, formatFaixa, LAZER_LABEL } from "@/data/condominios";
 import { localizacoes, enderecoCompleto, CEP_FONTE } from "@/data/localizacao";
 import Mapa from "../../Mapa";
@@ -44,6 +45,27 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           </div>
         ))}
       </dl>
+
+      {distancias[c.slug] && (
+        <>
+          <h2 className="mt-8 font-semibold">A pé</h2>
+          <dl className="mt-2 divide-y rounded border">
+            {(Object.keys(DESTINOS) as Destino[]).map((d) => (
+              <div key={d} className="grid grid-cols-[180px_1fr] gap-4 p-3 text-sm">
+                <dt className="font-medium text-zinc-600">{DESTINOS[d].rotulo}</dt>
+                <dd>
+                  {distancias[c.slug][d].toLocaleString("pt-BR")} m · cerca de {minutosAPe(distancias[c.slug][d])} min caminhando
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-1 text-xs text-zinc-500">
+            Pelo caminho real de pedestre (ruas e calçadas do{" "}
+            <a href={FONTE_DISTANCIAS.url} target="_blank" rel="noreferrer" className="underline">OpenStreetMap</a>), não em linha reta. Minutos a passo
+            normal de adulto (80 m por minuto).
+          </p>
+        </>
+      )}
 
       {loc?.lat != null && (
         <div className="mt-6">
