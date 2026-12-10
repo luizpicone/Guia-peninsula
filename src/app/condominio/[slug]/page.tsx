@@ -7,7 +7,7 @@ import Mapa from "../../Mapa";
 import { FONTE_MASTERPLAN, masterplan } from "@/data/masterplan";
 import SolNoMapa from "../../SolNoMapa";
 import { FONTE_ORIENTACAO, NOME_DIRECAO, orientacoes } from "@/data/orientacoes";
-import { TIPO_SOL_LABEL, tipoDeSol, type TipoSol } from "@/lib/sol";
+import { TIPO_SOL_CURTO, tipoDeSol, type TipoSol } from "@/lib/sol";
 
 export function generateStaticParams() {
   return condominios.map((c) => ({ slug: c.slug }));
@@ -27,7 +27,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     for (const d of cols) if (d) contagem.set(tipoDeSol(d), (contagem.get(tipoDeSol(d)) ?? 0) + 1);
   }
   const resumoSol = contagem.size
-    ? [...contagem].map(([t, n]) => `${TIPO_SOL_LABEL[t]}: ${n} coluna${n > 1 ? "s" : ""}`).join(" · ") + " (leitura do masterplan, a conferir)"
+    ? [...contagem].map(([t, n]) => `${TIPO_SOL_CURTO[t][0].toUpperCase()}${TIPO_SOL_CURTO[t].slice(1)}: ${n} coluna${n > 1 ? "s" : ""}`).join(" · ") + " (leitura do masterplan, a conferir)"
     : "a confirmar";
 
   const linhas: [string, string][] = [
@@ -108,7 +108,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                       {(ori[b.nome] ?? []).map((d, i) =>
                         d ? (
                           <div key={i}>
-                            {String(i + 1).padStart(2, "0")}: {NOME_DIRECAO[d]}, {TIPO_SOL_LABEL[tipoDeSol(d)].toLowerCase()}
+                            {String(i + 1).padStart(2, "0")}: {NOME_DIRECAO[d]}, {TIPO_SOL_CURTO[tipoDeSol(d)]}
                           </div>
                         ) : null,
                       )}

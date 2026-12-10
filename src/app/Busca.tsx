@@ -7,7 +7,7 @@ import { colunas, type Coluna, type TipoUnidade } from "@/data/colunas";
 import { localizacoes } from "@/data/localizacao";
 import { distancias, minutosAPe, type Destino } from "@/data/distancias";
 import { DIRECOES, NOME_DIRECAO, type Direcao } from "@/data/orientacoes";
-import { tipoDeSol, type TipoSol } from "@/lib/sol";
+import { TIPO_SOL_CURTO, tipoDeSol, type TipoSol } from "@/lib/sol";
 import Mapa from "./Mapa";
 
 // ---------- Perguntas ----------
@@ -90,7 +90,6 @@ const OPCOES_PRECO: Opcao<[number, number] | null>[] = [
 // ---------- Notas ----------
 
 const SOL: Record<Direcao, TipoSol> = Object.fromEntries(DIRECOES.map((d) => [d, tipoDeSol(d)])) as Record<Direcao, TipoSol>;
-const SOL_CURTO: Record<TipoSol, string> = { manha: "sol da manhã", tarde: "sol da tarde", dia_todo: "sol o dia todo", pouco: "pouco sol" };
 
 // R$/m² do condomínio (valor do meio das colunas com vendas), separado para tipo e cobertura,
 // para colunas sem venda recente.
@@ -130,7 +129,7 @@ function notas(c: Coluna, r: Respostas) {
     if (!c.direcao) sol = "?";
     else {
       const t = SOL[c.direcao];
-      sol = r.sol === "manha" ? { manha: 1, dia_todo: 0.6, pouco: 0.3, tarde: 0 }[t] : { manha: 1, pouco: 1, dia_todo: 0.5, tarde: 0 }[t];
+      sol = r.sol === "manha" ? { frontal_manha: 1, passante_norte: 0.6, passante_sul: 0.3, frontal_tarde: 0 }[t] : { frontal_manha: 1, passante_sul: 1, passante_norte: 0.5, frontal_tarde: 0 }[t];
     }
   }
   let local: Nota = null;
@@ -430,7 +429,7 @@ export default function Busca() {
                         <td className="px-2 py-2">{c.m2 ?? <span className="text-zinc-400">?</span>}</td>
                         <td className="px-2 py-2">{c.quartos ?? <span className="text-zinc-400">?</span>}</td>
                         <td className="px-2 py-2">
-                          {c.direcao ? `${NOME_DIRECAO[c.direcao]}, ${SOL_CURTO[SOL[c.direcao]]}` : <span className="text-zinc-400">a conferir</span>}
+                          {c.direcao ? `${NOME_DIRECAO[c.direcao]}, ${TIPO_SOL_CURTO[SOL[c.direcao]]}` : <span className="text-zinc-400">a conferir</span>}
                         </td>
                         <td className="px-2 py-2">
                           {preco ? (

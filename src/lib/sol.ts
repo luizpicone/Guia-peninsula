@@ -80,27 +80,37 @@ export function horasDeSol(face: Direcao, mes: number) {
   return { manha, tarde };
 }
 
-export type TipoSol = "manha" | "tarde" | "dia_todo" | "pouco";
+export type TipoSol = "frontal_manha" | "frontal_tarde" | "passante_norte" | "passante_sul";
 
+// Frontal: a varanda está virada para onde o sol nasce (leste) ou se põe (oeste),
+// e o sol bate de frente em metade do dia. Passante: a varanda está virada para
+// norte ou sul, e o sol passa de lado ao longo do dia.
 export const TIPO_SOL_LABEL: Record<TipoSol, string> = {
-  manha: "Sol da manhã",
-  tarde: "Sol da tarde",
-  dia_todo: "Sol o dia todo (mais no inverno)",
-  pouco: "Sol direto só no verão",
+  frontal_manha: "Sol frontal da manhã",
+  frontal_tarde: "Sol frontal da tarde",
+  passante_norte: "Sol passante (norte): o dia todo no inverno, pouco no verão",
+  passante_sul: "Sol passante (sul): só no verão, cedo e no fim da tarde",
 };
 
-/** Resumo do ano inteiro para uma fachada. */
+export const TIPO_SOL_CURTO: Record<TipoSol, string> = {
+  frontal_manha: "sol frontal da manhã",
+  frontal_tarde: "sol frontal da tarde",
+  passante_norte: "sol passante (norte)",
+  passante_sul: "sol passante (sul)",
+};
+
+const TIPO_POR_DIRECAO: Record<Direcao, TipoSol> = {
+  N: "passante_norte",
+  S: "passante_sul",
+  L: "frontal_manha",
+  NE: "frontal_manha",
+  SE: "frontal_manha",
+  O: "frontal_tarde",
+  NO: "frontal_tarde",
+  SO: "frontal_tarde",
+};
+
+/** Tipo de sol de uma varanda, pela direção para onde ela está virada. */
 export function tipoDeSol(face: Direcao): TipoSol {
-  let manha = 0;
-  let tarde = 0;
-  for (let m = 0; m < 12; m++) {
-    const h = horasDeSol(face, m);
-    manha += h.manha;
-    tarde += h.tarde;
-  }
-  const total = manha + tarde;
-  if (total < 12 * 3) return "pouco";
-  if (manha > tarde * 2) return "manha";
-  if (tarde > manha * 2) return "tarde";
-  return "dia_todo";
+  return TIPO_POR_DIRECAO[face];
 }
