@@ -10,6 +10,7 @@ import {
   type Rua,
 } from "@/data/condominios";
 import { localizacoes } from "@/data/localizacao";
+import { distancias, minutosAPe, type Destino } from "@/data/distancias";
 import Mapa, { LegendaMapa } from "./Mapa";
 
 const RUAS: Rua[] = ["Acácias", "Flamboyants", "Jacarandás", "Bromélias"];
@@ -23,11 +24,15 @@ export default function Filtros() {
   const [lazer, setLazer] = useState<Lazer[]>([]);
   const [vistaLagoa, setVistaLagoa] = useState(false);
   const [incluirObras, setIncluirObras] = useState(true);
+  const [maxMinMall, setMaxMinMall] = useState(0);
+  const [maxMinPortaria, setMaxMinPortaria] = useState(0);
+  const [ordem, setOrdem] = useState<"padrao" | Destino>("padrao");
 
   const resultado = useMemo(() => {
     const min = Number(areaMin) || 0;
     const max = Number(areaMax) || Infinity;
-    return condominios.filter((c) => {
+    const minutos = (slug: string, d: Destino) => (distancias[slug] ? minutosAPe(distancias[slug][d]) : Infinity);
+    const lista = condominios.filter((c) => {
       // Faixa de área: o condomínio entra se tem alguma planta dentro da faixa pedida.
       if ((min > 0 || max < Infinity) && (c.areaMin == null || c.areaMax == null)) return false;
       if (c.areaMax != null && c.areaMax < min) return false;
@@ -37,9 +42,13 @@ export default function Filtros() {
       if (lazer.some((l) => !c.lazer.includes(l))) return false;
       if (vistaLagoa && !c.vistaLagoa) return false;
       if (!incluirObras && c.status === "em_obras") return false;
+      if (maxMinMall > 0 && minutos(c.slug, "mall") > maxMinMall) return false;
+      if (maxMinPortaria > 0 && minutos(c.slug, "portaria") > maxMinPortaria) return false;
       return true;
     });
-  }, [areaMin, areaMax, quartos, ruas, lazer, vistaLagoa, incluirObras]);
+    if (ordem !== "padrao") lista.sort((a, b) => minutos(a.slug, ordem) - minutos(b.slug, ordem));
+    return lista;
+  }, [areaMin, areaMax, quartos, ruas, lazer, vistaLagoa, incluirObras, maxMinMall, maxMinPortaria, ordem]);
 
   function alterna<T>(lista: T[], item: T, set: (v: T[]) => void) {
     set(lista.includes(item) ? lista.filter((x) => x !== item) : [...lista, item]);
@@ -88,6 +97,32 @@ export default function Filtros() {
           <p className="mt-1 text-xs text-zinc-500">Só conta o lazer citado nas fontes. Muitos condomínios ainda estão incompletos.</p>
         </fieldset>
 
+        <fieldset className="space-y-2">
+          <legend className="font-semibold mb-2">A pé (caminho real)</legend>
+          {([
+            ["Até o mall", maxMinMall, setMaxMinMall],
+            ["Até a portaria do Fit", maxMinPortaria, setMaxMinPortaria],
+          ] as const).map(([rotulo, valor, set]) => (
+            <label key={rotulo} className="flex items-center justify-between gap-2">
+              {rotulo}
+              <select value={valor} onChange={(e) => set(Number(e.target.value))} className="rounded border px-2 py-1">
+                <option value={0}>Qualquer</option>
+                <option value={5}>até 5 min</option>
+                <option value={10}>até 10 min</option>
+                <option value={15}>até 15 min</option>
+              </select>
+            </label>
+          ))}
+          <label className="flex items-center justify-between gap-2">
+            Ordenar por
+            <select value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)} className="rounded border px-2 py-1">
+              <option value="padrao">Padrão</option>
+              <option value="mall">Mais perto do mall</option>
+              <option value="portaria">Mais perto da portaria</option>
+            </select>
+          </label>
+        </fieldset>
+
         <fieldset className="space-y-1">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={vistaLagoa} onChange={(e) => setVistaLagoa(e.target.checked)} />
@@ -125,6 +160,11 @@ export default function Filtros() {
                   {formatFaixa(c.quartosMin, c.quartosMax)} quartos
                   {c.porte ? ` · ${c.porte}` : ""}
                 </div>
+                {distancias[c.slug] && (
+                  <div className="mt-1 text-sm text-zinc-600">
+                    A pé: mall {minutosAPe(distancias[c.slug].mall)} min · portaria {minutosAPe(distancias[c.slug].portaria)} min
+                  </div>
+                )}
                 {c.destaques && <div className="mt-1 text-sm">{c.destaques}</div>}
               </Link>
             </li>
