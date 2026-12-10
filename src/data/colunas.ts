@@ -8,17 +8,22 @@ import { masterplan } from "./masterplan";
 import { orientacoes, type Direcao } from "./orientacoes";
 import { colunasItbi, type ColunaItbi } from "./colunas-itbi";
 
+export type TipoUnidade = "tipo" | "cobertura";
+
+/** Uma opção de apartamento: o tipo de uma coluna, ou a cobertura dessa coluna. */
 export type Coluna = {
   slug: string;
+  unidade: TipoUnidade;
   bloco: string; // nome do bloco (masterplan) ou "Bloco N" / "Prédio único"
   coluna: number; // final do apartamento: 1 = apartamentos 101, 201, 301...
   m2: number | null;
   outras: number[];
-  quartos: number | null; // estimado pela metragem
+  quartos: number | null; // estimado pela metragem do apartamento tipo da coluna
   direcao: Direcao | null;
   rsm2: number | null;
   vendas: number;
   vendasRsm2: number;
+  desde: number | null;
   ultimas: string;
 };
 
@@ -63,20 +68,20 @@ function montar(): Coluna[] {
       const direcoesConfiaveis = (colsItbi.get(nome) ?? 0) <= doMasterplan;
       for (let i = 1; i <= n; i++) {
         const it = porChave.get(`${cond.slug}|${nome}|${i}`);
-        const m2 = it?.m2 ?? null;
-        lista.push({
+        const m2Tipo = it?.tipo?.m2 ?? null;
+        const base = {
           slug: cond.slug,
           bloco: nome,
           coluna: i,
-          m2,
           outras: it?.outras ?? [],
-          quartos: m2 != null ? estimarQuartos(m2, cond.quartosMin, cond.quartosMax) : null,
+          quartos: m2Tipo != null ? estimarQuartos(m2Tipo, cond.quartosMin, cond.quartosMax) : null,
           direcao: direcoesConfiaveis ? orientacoes[cond.slug]?.[nome]?.[i - 1] ?? null : null,
-          rsm2: it?.rsm2 ?? null,
-          vendas: it?.vendas ?? 0,
-          vendasRsm2: it?.vendasRsm2 ?? 0,
-          ultimas: it?.ultimas ?? "",
-        });
+        };
+        const vazio = { m2: null, rsm2: null, vendas: 0, vendasRsm2: 0, desde: null, ultimas: "" };
+        // Apartamento tipo: sempre existe (mesmo sem vendas, a coluna está no masterplan).
+        lista.push({ ...base, unidade: "tipo", ...vazio, ...(it?.tipo ?? {}) });
+        // Cobertura: só quando o ITBI mostra uma venda de cobertura nessa coluna.
+        if (it?.cobertura) lista.push({ ...base, unidade: "cobertura", ...it.cobertura });
       }
     }
   }
@@ -86,4 +91,4 @@ function montar(): Coluna[] {
 export const colunas: Coluna[] = montar();
 
 export const FONTE_COLUNAS =
-  "Metragem e vendas por coluna: ITBI da Prefeitura do Rio (2019 a 2026). Quartos estimados pela metragem. Direção das janelas lida do masterplan de 2014, a conferir.";
+  "Metragem e vendas por coluna: ITBI da Prefeitura do Rio (2019 a 2026). Cobertura = venda no último andar com área 30% maior. Quartos estimados pela metragem. Direção das janelas lida do masterplan de 2014, a conferir.";

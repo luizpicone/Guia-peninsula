@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { condominios, formatFaixa, type Condominio } from "@/data/condominios";
-import { colunas, type Coluna } from "@/data/colunas";
+import { colunas, type Coluna, type TipoUnidade } from "@/data/colunas";
 import { localizacoes } from "@/data/localizacao";
 import { distancias, minutosAPe, type Destino } from "@/data/distancias";
 import { DIRECOES, NOME_DIRECAO, type Direcao } from "@/data/orientacoes";
@@ -14,6 +14,7 @@ import Mapa from "./Mapa";
 
 type Respostas = {
   quartos: number; // 0 = tanto faz
+  unidade: TipoUnidade | "tanto_faz";
   area: [number, number] | null;
   sol: "manha" | "sem_tarde" | "tanto_faz";
   perto: Destino | "tanto_faz";
@@ -24,7 +25,7 @@ type Respostas = {
 
 type Criterio = "area" | "sol" | "local" | "preco";
 
-const INICIAL: Respostas = { quartos: 0, area: null, sol: "tanto_faz", perto: "tanto_faz", minutos: 10, preco: null, pesos: { area: 2, sol: 2, local: 2, preco: 2 } };
+const INICIAL: Respostas = { quartos: 0, unidade: "tanto_faz", area: null, sol: "tanto_faz", perto: "tanto_faz", minutos: 10, preco: null, pesos: { area: 2, sol: 2, local: 2, preco: 2 } };
 
 const NIVEIS: [number, string][] = [
   [1, "Pouco"],
@@ -41,6 +42,12 @@ const OPCOES_QUARTOS: Opcao<number>[] = [
   { valor: 3, rotulo: "3 quartos ou mais" },
   { valor: 4, rotulo: "4 quartos ou mais" },
   { valor: 0, rotulo: "Tanto faz" },
+];
+
+const OPCOES_UNIDADE: Opcao<Respostas["unidade"]>[] = [
+  { valor: "tipo", rotulo: "Apartamento tipo" },
+  { valor: "cobertura", rotulo: "Cobertura" },
+  { valor: "tanto_faz", rotulo: "Tanto faz" },
 ];
 
 const OPCOES_AREA: Opcao<[number, number] | null>[] = [
@@ -85,11 +92,14 @@ const OPCOES_PRECO: Opcao<[number, number] | null>[] = [
 const SOL: Record<Direcao, TipoSol> = Object.fromEntries(DIRECOES.map((d) => [d, tipoDeSol(d)])) as Record<Direcao, TipoSol>;
 const SOL_CURTO: Record<TipoSol, string> = { manha: "sol da manhã", tarde: "sol da tarde", dia_todo: "sol o dia todo", pouco: "pouco sol" };
 
-// R$/m² do condomínio (valor do meio das colunas com vendas), para colunas sem venda recente.
+// R$/m² do condomínio (valor do meio das colunas com vendas), separado para tipo e cobertura,
+// para colunas sem venda recente.
 const RSM2_CONDO: Record<string, number> = {};
 for (const cond of condominios) {
-  const v = colunas.filter((c) => c.slug === cond.slug && c.rsm2).map((c) => c.rsm2!).sort((a, b) => a - b);
-  if (v.length) RSM2_CONDO[cond.slug] = v[Math.floor(v.length / 2)];
+  for (const u of ["tipo", "cobertura"] as const) {
+    const v = colunas.filter((c) => c.slug === cond.slug && c.unidade === u && c.rsm2).map((c) => c.rsm2!).sort((a, b) => a - b);
+    if (v.length) RSM2_CONDO[`${cond.slug}|${u}`] = v[Math.floor(v.length / 2)];
+  }
 }
 
 function minutosAte(slug: string, d: Destino) {
@@ -97,7 +107,7 @@ function minutosAte(slug: string, d: Destino) {
 }
 
 export function precoEstimado(c: Coluna): number | null {
-  const rsm2 = c.rsm2 ?? RSM2_CONDO[c.slug];
+  const rsm2 = c.rsm2 ?? RSM2_CONDO[`${c.slug}|${c.unidade}`];
   return c.m2 && rsm2 ? Math.round((c.m2 * rsm2) / 10_000) * 10_000 : null;
 }
 
@@ -173,6 +183,8 @@ function ranquear(r: Respostas, incluirObras: boolean): Ranking[] {
       .filter((c) => c.slug === cond.slug)
       // Quartos é eliminatório: coluna com menos quartos que o pedido sai.
       .filter((c) => r.quartos === 0 || (c.quartos ?? 0) >= r.quartos)
+      // Tipo ou cobertura também é eliminatório.
+      .filter((c) => r.unidade === "tanto_faz" || c.unidade === r.unidade)
       .map((c) => {
         const n = notas(c, r);
         return { c, n, nota: total(n, r.pesos), preco: precoEstimado(c) };
@@ -207,6 +219,7 @@ export default function Busca() {
 
   const perguntas = [
     { titulo: "Quantos quartos você precisa?", opcoes: OPCOES_QUARTOS, valor: r.quartos, set: (v: number) => setR({ ...r, quartos: v }) },
+    { titulo: "Apartamento tipo ou cobertura?", sub: "Cobertura = último andar, com área bem maior que a dos outros andares.", opcoes: OPCOES_UNIDADE, valor: r.unidade, set: (v: Respostas["unidade"]) => setR({ ...r, unidade: v }) },
     { titulo: "Qual o tamanho do apartamento?", sub: "Área privativa do apartamento.", opcoes: OPCOES_AREA, valor: r.area, set: (v: [number, number] | null) => setR({ ...r, area: v }) },
     { titulo: "E o sol?", sub: "Pela direção das janelas de cada coluna.", opcoes: OPCOES_SOL, valor: r.sol, set: (v: Respostas["sol"]) => setR({ ...r, sol: v }) },
     { titulo: "O que precisa ficar perto, a pé?", opcoes: OPCOES_PERTO, valor: r.perto, set: (v: Respostas["perto"]) => setR({ ...r, perto: v }) },
@@ -321,6 +334,7 @@ export default function Busca() {
 
   const resumo = [
     r.quartos ? `${r.quartos}+ quartos` : null,
+    r.unidade === "tipo" ? "apartamento tipo" : r.unidade === "cobertura" ? "cobertura" : null,
     r.area ? OPCOES_AREA.find((o) => JSON.stringify(o.valor) === JSON.stringify(r.area))?.rotulo : null,
     r.sol !== "tanto_faz" ? OPCOES_SOL.find((o) => o.valor === r.sol)?.rotulo.toLowerCase() : null,
     r.perto !== "tanto_faz" ? `até ${r.minutos} min do ${r.perto === "mall" ? "mall" : "portaria"}` : null,
@@ -372,6 +386,9 @@ export default function Busca() {
                     <Link href={`/condominio/${cond.slug}`} className="text-lg font-semibold hover:underline">{cond.nome}</Link>
                     <span className="text-sm text-zinc-600">combina {Math.round(nota * 100)}%</span>
                     {cond.status === "em_obras" && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Em obras</span>}
+                    {m.c.unidade === "cobertura" && (
+                      <span className="rounded bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">Melhor opção é cobertura</span>
+                    )}
                   </div>
                   <div className="text-sm text-zinc-600">
                     {loc ? `${loc.logradouro.replace(" da Península", "")}, ${loc.numero ?? "s/nº"}` : cond.rua ?? "Rua a confirmar"}
@@ -384,7 +401,7 @@ export default function Busca() {
                       </span>
                     ))}
                     <span className="text-zinc-500">
-                      · {boas} coluna{boas > 1 ? "s" : ""} com essa nota
+                      · {boas} {boas > 1 ? "opções" : "opção"} com essa nota
                     </span>
                   </div>
                 </div>
@@ -395,6 +412,7 @@ export default function Busca() {
                     <tr>
                       <th className="px-4 py-2 font-medium">Bloco</th>
                       <th className="px-2 py-2 font-medium">Final</th>
+                      <th className="px-2 py-2 font-medium">Tipo</th>
                       <th className="px-2 py-2 font-medium">m²</th>
                       <th className="px-2 py-2 font-medium">Quartos*</th>
                       <th className="px-2 py-2 font-medium">Janelas</th>
@@ -403,9 +421,12 @@ export default function Busca() {
                   </thead>
                   <tbody className="divide-y">
                     {mostrar.map(({ c, preco }) => (
-                      <tr key={`${c.bloco}-${c.coluna}`} title={c.ultimas ? `Últimas vendas: ${c.ultimas}` : undefined}>
+                      <tr key={`${c.bloco}-${c.coluna}-${c.unidade}`} className={c.unidade === "cobertura" ? "bg-violet-50/60" : undefined} title={c.ultimas ? `Últimas vendas: ${c.ultimas}` : undefined}>
                         <td className="px-4 py-2">{c.bloco}</td>
                         <td className="px-2 py-2">{String(c.coluna).padStart(2, "0")}</td>
+                        <td className="px-2 py-2">
+                          {c.unidade === "cobertura" ? <span className="font-medium text-violet-800">Cobertura</span> : "Tipo"}
+                        </td>
                         <td className="px-2 py-2">{c.m2 ?? <span className="text-zinc-400">?</span>}</td>
                         <td className="px-2 py-2">{c.quartos ?? <span className="text-zinc-400">?</span>}</td>
                         <td className="px-2 py-2">
@@ -416,6 +437,7 @@ export default function Busca() {
                             <>
                               {formatPreco(preco)}
                               {!c.rsm2 && <span className="text-xs text-zinc-500"> (pela média do condomínio)</span>}
+                              {c.rsm2 && c.desde != null && c.desde < 2023 && <span className="text-xs text-zinc-500"> (vendas desde {c.desde})</span>}
                             </>
                           ) : (
                             <span className="text-zinc-400">sem vendas</span>
@@ -427,7 +449,7 @@ export default function Busca() {
                 </table>
                 {melhores.length > 3 && (
                   <button type="button" onClick={() => setAberto(aberto === cond.slug ? null : cond.slug)} className="px-4 py-2 text-sm text-teal-700 hover:underline">
-                    {aberto === cond.slug ? "Mostrar menos" : `Ver todas as ${melhores.length} colunas`}
+                    {aberto === cond.slug ? "Mostrar menos" : `Ver todas as ${melhores.length} opções`}
                   </button>
                 )}
               </div>
@@ -449,9 +471,10 @@ export default function Busca() {
 
       <p className="text-xs text-zinc-500">
         Como a nota é calculada: cada coluna recebe uma nota de 0 a 100% em cada pergunta respondida (m², sol, localização e preço), a nota final
-        é a média pesada pelas prioridades (muito importante vale 4, importante 2, pouco 1) e a nota do condomínio é a da sua melhor coluna. Quartos é eliminatório. Quando falta um dado, ele vale meio ponto. * Quartos estimados pela metragem
+        é a média pesada pelas prioridades (muito importante vale 4, importante 2, pouco 1) e a nota do condomínio é a da sua melhor coluna. Quartos e tipo/cobertura são eliminatórios. Quando falta um dado, ele vale meio ponto. * Quartos estimados pela metragem
         (até 84 m²: 2; até 135 m²: 3; acima: 4). Preço estimado = m² × valor do meio do R$/m² das vendas da coluna desde 2023 no ITBI da Prefeitura,
-        sem coberturas e sem vendas fora do mercado. Direção das janelas lida do masterplan de 2014, ainda a conferir.
+        sem vendas fora do mercado. Tipo e cobertura têm preços separados: cobertura é a venda no último andar com área pelo
+        menos 30% maior que a do tipo, e os quartos dela são estimados pela metragem do tipo da mesma coluna. Direção das janelas lida do masterplan de 2014, ainda a conferir.
       </p>
     </div>
   );
