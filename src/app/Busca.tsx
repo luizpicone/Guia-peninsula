@@ -19,9 +19,18 @@ type Respostas = {
   perto: Destino | "tanto_faz";
   minutos: number;
   preco: [number, number] | null; // em R$
+  pesos: Record<Criterio, number>; // 1 = pouco, 2 = importante, 4 = muito importante
 };
 
-const INICIAL: Respostas = { quartos: 0, area: null, sol: "tanto_faz", perto: "tanto_faz", minutos: 10, preco: null };
+type Criterio = "area" | "sol" | "local" | "preco";
+
+const INICIAL: Respostas = { quartos: 0, area: null, sol: "tanto_faz", perto: "tanto_faz", minutos: 10, preco: null, pesos: { area: 2, sol: 2, local: 2, preco: 2 } };
+
+const NIVEIS: [number, string][] = [
+  [1, "Pouco"],
+  [2, "Importante"],
+  [4, "Muito importante"],
+];
 
 const MI = 1_000_000;
 
@@ -127,6 +136,13 @@ function notas(c: Coluna, r: Respostas) {
   };
 }
 
+const ROTULO_PRIORIDADE: Partial<Record<Criterio, string>> = {
+  area: "Tamanho (m²)",
+  sol: "Sol",
+  local: "Localização",
+  preco: "Caber no orçamento",
+};
+
 const CRITERIOS = [
   ["area", "m²"],
   ["sol", "Sol"],
@@ -134,9 +150,16 @@ const CRITERIOS = [
   ["preco", "Preço"],
 ] as const;
 
-function total(n: ReturnType<typeof notas>): number {
-  const vals = Object.values(n).filter((v) => v !== null).map((v) => (v === "?" ? 0.5 : (v as number)));
-  return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 1;
+/** Média das notas, pesada pela importância que a pessoa deu a cada critério. */
+function total(n: ReturnType<typeof notas>, pesos: Respostas["pesos"]): number {
+  let soma = 0;
+  let pesoTotal = 0;
+  for (const [k, v] of Object.entries(n) as [Criterio, Nota][]) {
+    if (v === null) continue;
+    soma += (v === "?" ? 0.5 : v) * pesos[k];
+    pesoTotal += pesos[k];
+  }
+  return pesoTotal ? soma / pesoTotal : 1;
 }
 
 type ColunaNota = { c: Coluna; n: ReturnType<typeof notas>; nota: number; preco: number | null };
@@ -152,7 +175,7 @@ function ranquear(r: Respostas, incluirObras: boolean): Ranking[] {
       .filter((c) => r.quartos === 0 || (c.quartos ?? 0) >= r.quartos)
       .map((c) => {
         const n = notas(c, r);
-        return { c, n, nota: total(n), preco: precoEstimado(c) };
+        return { c, n, nota: total(n, r.pesos), preco: precoEstimado(c) };
       })
       .sort((a, b) => b.nota - a.nota || (a.preco ?? 1e12) - (b.preco ?? 1e12));
     if (!cols.length) continue;
@@ -194,7 +217,69 @@ export default function Busca() {
   ] as const;
 
   const ranking = useMemo(() => ranquear(r, incluirObras), [r, incluirObras]);
-  const terminou = passo >= perguntas.length;
+  const respondidos = CRITERIOS.filter(([k]) =>
+    k === "area" ? r.area : k === "sol" ? r.sol !== "tanto_faz" : k === "local" ? r.perto !== "tanto_faz" : r.preco,
+  );
+  // Só pergunta prioridades se a pessoa escolheu pelo menos 2 critérios.
+  const temPrioridades = respondidos.length >= 2;
+  const totalPassos = perguntas.length + (temPrioridades ? 1 : 0);
+  const terminou = passo >= totalPassos;
+
+  const barra = (
+    <div className="mb-4 flex items-center justify-between text-xs text-zinc-500">
+      <span>Pergunta {passo + 1} de {totalPassos}</span>
+      <div className="flex gap-1">
+        {Array.from({ length: totalPassos }, (_, i) => (
+          <span key={i} className={`h-1.5 w-6 rounded ${i <= passo ? "bg-teal-700" : "bg-zinc-200"}`} />
+        ))}
+      </div>
+    </div>
+  );
+
+  if (!terminou && passo === perguntas.length) {
+    return (
+      <div className="mx-auto max-w-xl rounded-lg border bg-white p-6 shadow-sm">
+        {barra}
+        <h2 className="text-2xl font-semibold">O que pesa mais para você?</h2>
+        <p className="mt-1 text-sm text-zinc-600">O ranking dá mais peso ao que for muito importante.</p>
+        <div className="mt-5 space-y-4">
+          {respondidos.map(([k, rot]) => (
+            <div key={k}>
+              <div className="mb-1 font-medium">{ROTULO_PRIORIDADE[k] ?? rot}</div>
+              <div className="flex gap-1">
+                {NIVEIS.map(([v, nome]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setR({ ...r, pesos: { ...r.pesos, [k]: v } })}
+                    className={`flex-1 rounded border px-2 py-2 text-sm ${r.pesos[k] === v ? "border-teal-700 bg-teal-700 text-white" : "hover:bg-zinc-50"}`}
+                  >
+                    {nome}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {["Vista", "Estrutura do condomínio (lazer, áreas comuns)"].map((rot) => (
+            <div key={rot} className="opacity-50">
+              <div className="mb-1 font-medium">{rot} <span className="text-xs font-normal">(em breve)</span></div>
+              <div className="flex gap-1">
+                {NIVEIS.map(([v, nome]) => (
+                  <span key={v} className="flex-1 rounded border px-2 py-2 text-center text-sm">{nome}</span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 flex items-center justify-between">
+          <button type="button" onClick={() => setPasso(passo - 1)} className="text-sm text-teal-700 hover:underline">← Voltar</button>
+          <button type="button" onClick={() => setPasso(passo + 1)} className="rounded bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800">
+            Ver o ranking
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!terminou) {
     const p = perguntas[passo] as {
@@ -206,14 +291,7 @@ export default function Busca() {
     };
     return (
       <div className="mx-auto max-w-xl rounded-lg border bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between text-xs text-zinc-500">
-          <span>Pergunta {passo + 1} de {perguntas.length}</span>
-          <div className="flex gap-1">
-            {perguntas.map((_, i) => (
-              <span key={i} className={`h-1.5 w-6 rounded ${i <= passo ? "bg-teal-700" : "bg-zinc-200"}`} />
-            ))}
-          </div>
-        </div>
+        {barra}
         <h2 className="text-2xl font-semibold">{p.titulo}</h2>
         {p.sub && <p className="mt-1 text-sm text-zinc-600">{p.sub}</p>}
         <div className="mt-5 grid gap-2">
@@ -248,6 +326,7 @@ export default function Busca() {
     r.perto !== "tanto_faz" ? `até ${r.minutos} min do ${r.perto === "mall" ? "mall" : "portaria"}` : null,
     r.preco ? OPCOES_PRECO.find((o) => JSON.stringify(o.valor) === JSON.stringify(r.preco))?.rotulo : null,
   ].filter(Boolean);
+  const muito = temPrioridades ? respondidos.filter(([k]) => r.pesos[k] === 4).map(([k]) => (ROTULO_PRIORIDADE[k] ?? k).toLowerCase()) : [];
 
   const top = ranking.slice(0, 10);
 
@@ -256,6 +335,7 @@ export default function Busca() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-zinc-50 p-4 text-sm">
         <div>
           <span className="font-semibold">Você pediu:</span> {resumo.length ? resumo.join(" · ") : "nenhuma preferência"}
+          {muito.length > 0 && <span className="text-zinc-600"> · mais importante: {muito.join(", ")}</span>}
         </div>
         <div className="flex items-center gap-4">
           <label className="flex items-center gap-2">
@@ -368,8 +448,8 @@ export default function Busca() {
       )}
 
       <p className="text-xs text-zinc-500">
-        Como a nota é calculada: cada coluna recebe uma nota de 0 a 100% em cada pergunta respondida (m², sol, localização e preço) e a nota do
-        condomínio é a da sua melhor coluna. Quartos é eliminatório. Quando falta um dado, ele vale meio ponto. * Quartos estimados pela metragem
+        Como a nota é calculada: cada coluna recebe uma nota de 0 a 100% em cada pergunta respondida (m², sol, localização e preço), a nota final
+        é a média pesada pelas prioridades (muito importante vale 4, importante 2, pouco 1) e a nota do condomínio é a da sua melhor coluna. Quartos é eliminatório. Quando falta um dado, ele vale meio ponto. * Quartos estimados pela metragem
         (até 84 m²: 2; até 135 m²: 3; acima: 4). Preço estimado = m² × valor do meio do R$/m² das vendas da coluna desde 2023 no ITBI da Prefeitura,
         sem coberturas e sem vendas fora do mercado. Direção das janelas lida do masterplan de 2014, ainda a conferir.
       </p>
