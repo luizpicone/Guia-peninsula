@@ -32,6 +32,16 @@ export default function Page() {
         prédios vizinhos. Junho é o auge do inverno e dezembro o auge do verão. Na Península o sol de
         inverno vem do norte, e no verão passa quase em cima da cabeça ao meio-dia.
       </p>
+      <ul className="mt-3 max-w-3xl list-disc pl-5 text-sm text-zinc-700">
+        <li>
+          <b>Sol frontal:</b> a varanda está virada para leste (sol da manhã) ou oeste (sol da tarde). O sol
+          bate de frente, entra fundo no apartamento, mas só durante metade do dia.
+        </li>
+        <li>
+          <b>Sol passante:</b> a varanda está virada para norte ou sul. O sol passa de lado ao longo do dia.
+          No norte, pega sol o dia todo no inverno; no sul, só no verão, cedo e no fim da tarde.
+        </li>
+      </ul>
       <table className="mt-3 w-full max-w-3xl text-sm">
         <thead>
           <tr className="border-b text-left text-zinc-600">
